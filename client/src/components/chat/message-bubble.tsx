@@ -534,7 +534,10 @@ export default function MessageBubble({ message, onFeedbackChange, onDeleteMessa
       </div>
 
       <Dialog open={imageZoomed} onOpenChange={setImageZoomed}>
-        <DialogContent className="max-w-[95vw] border-0 bg-transparent p-0 shadow-none">
+        <DialogContent
+          className="max-w-[95vw] border-0 bg-transparent p-0 shadow-none"
+          closeClassName="right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-black/70 text-white opacity-100 shadow-lg hover:bg-black focus:ring-white"
+        >
           <DialogTitle className="sr-only">Uploaded image</DialogTitle>
           {message.imageUrl && <img src={message.imageUrl} alt="Uploaded image enlarged" className="mx-auto max-h-[85vh] max-w-full object-contain" />}
         </DialogContent>

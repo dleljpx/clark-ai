@@ -99,7 +99,7 @@ export default function SystemInstructionsDialog({ className, conversationId }: 
         </Button>
       </DialogTrigger>
       <DialogContent 
-        className="w-[calc(100vw-2rem)] max-w-xl max-h-[calc(100dvh-2rem)] flex flex-col"
+        className="w-[calc(100vw-2rem)] max-w-xl max-h-[calc(100dvh-2rem)] flex flex-col border-0 shadow-none"
         onOpenAutoFocus={(e) => e.preventDefault()}
         onCloseAutoFocus={(e) => e.preventDefault()}
       >
