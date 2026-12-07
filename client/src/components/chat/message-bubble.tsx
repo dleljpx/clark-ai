@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { BotIcon, Copy01Icon, ThumbsDownIcon, ThumbsUpIcon, Tick01Icon, UserIcon } from "@hugeicons/core-free-icons";
+import { BotIcon, Copy01Icon, Delete02Icon, ThumbsDownIcon, ThumbsUpIcon, Tick01Icon, UserIcon } from "@hugeicons/core-free-icons";
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -121,9 +121,10 @@ interface MessageBubbleProps {
     role: "user" | "assistant",
     feedback: "liked" | "disliked" | "cleared"
   ) => void;
+  onDeleteMessage?: (messageId: string) => void;
 }
 
-export default function MessageBubble({ message, onFeedbackChange }: MessageBubbleProps) {
+export default function MessageBubble({ message, onFeedbackChange, onDeleteMessage }: MessageBubbleProps) {
   const [copied, setCopied] = useState(false);
   const [liked, setLiked] = useState<boolean | null>(null);
   const [imageZoomed, setImageZoomed] = useState(false);
@@ -484,6 +485,19 @@ export default function MessageBubble({ message, onFeedbackChange }: MessageBubb
                     Copy
                   </>
                 )}
+            </Button>
+          )}
+
+          {onDeleteMessage && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive"
+              onClick={() => onDeleteMessage(message.id)}
+              aria-label="Delete message"
+              data-testid={`button-delete-${message.id}`}
+            >
+              <HugeiconsIcon icon={Delete02Icon} className="h-3 w-3" />
             </Button>
           )}
 

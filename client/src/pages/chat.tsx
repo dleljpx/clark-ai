@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Cancel01Icon, Delete02Icon, Download01Icon, Menu01Icon, Upload01Icon } from "@hugeicons/core-free-icons";
+import { Download01Icon, Menu01Icon, Upload01Icon } from "@hugeicons/core-free-icons";
 import { useState, useEffect, useRef } from "react";
 import { useParams } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -36,6 +36,7 @@ export default function ChatPage() {
     return savedMode === "plain" || savedMode === "drawing" ? savedMode : "default";
   });
   const sidebarRef = useRef<HTMLDivElement>(null);
+  const importFileRef = useRef<HTMLInputElement>(null);
   const isMobile = useIsMobile();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -89,23 +90,6 @@ export default function ChatPage() {
       toast({
         title: "Error",
         description: "There was an error [CONVERSATION_DELETE_FAILED].",
-        variant: "destructive",
-      });
-    },
-  });
-
-  // Clear conversation messages mutation
-  const clearConversationMutation = useMutation({
-    mutationFn: async (id: string) => {
-      await apiRequest("DELETE", `/api/conversations/${id}/messages`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/conversations", conversationId] });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "There was an error [CONVERSATION_CLEAR_FAILED].",
         variant: "destructive",
       });
     },
@@ -172,9 +156,47 @@ export default function ChatPage() {
     deleteConversationMutation.mutate(id);
   };
 
-  const handleClearChat = () => {
-    if (conversationId) {
-      clearConversationMutation.mutate(conversationId);
+  const handleImportChat = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !conversationId) return;
+
+    try {
+      const imported = JSON.parse(await file.text()) as {
+        title?: string;
+        messages?: Array<{ role?: string; content?: string }>;
+      };
+      if (!Array.isArray(imported.messages)) throw new Error("Invalid chat export");
+
+      await apiRequest("POST", `/api/conversations/${conversationId}/import`, {
+        title: typeof imported.title === "string" ? imported.title : undefined,
+        messages: imported.messages,
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations", conversationId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
+      toast({ title: "Chat imported", description: "The saved messages were added to this chat." });
+    } catch (error) {
+      console.error("[CHAT_IMPORT_FAILED]", error);
+      toast({
+        title: "Error",
+        description: "There was an error [CHAT_IMPORT_FAILED].",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteMessage = async (messageId: string) => {
+    if (!conversationId) return;
+    try {
+      await apiRequest("DELETE", `/api/conversations/${conversationId}/messages/${messageId}`);
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations", conversationId] });
+    } catch (error) {
+      console.error("[MESSAGE_DELETE_FAILED]", error);
+      toast({
+        title: "Error",
+        description: "There was an error [MESSAGE_DELETE_FAILED].",
+        variant: "destructive",
+      });
     }
   };
 
@@ -341,15 +363,23 @@ export default function ChatPage() {
           <div className="flex items-center space-x-2">
             <SystemInstructionsDialog conversationId={conversationId} />
             <div className="flex items-center space-x-2" data-tour="chat-actions">
+              <input
+                ref={importFileRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={handleImportChat}
+                data-testid="input-import-chat"
+              />
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={handleClearChat}
-                disabled={!conversationId || messages.length === 0 || clearConversationMutation.isPending}
-                title="Clear Chat"
-                data-testid="button-clear-chat"
+                onClick={() => importFileRef.current?.click()}
+                disabled={!conversationId}
+                title="Import Chat"
+                data-testid="button-import-chat"
               >
-                <HugeiconsIcon icon={Delete02Icon} className="h-4 w-4" />
+                <HugeiconsIcon icon={Upload01Icon} className="h-4 w-4" />
               </Button>
               <Button
                 variant="ghost"
@@ -383,6 +413,7 @@ export default function ChatPage() {
           isThinkingHarder={chatMode === "chat" && generationStatus?.thinkingHarder === true}
           conversationTitle={currentConversation?.title}
           onMessageFeedback={handleMessageFeedback}
+          onDeleteMessage={handleDeleteMessage}
         />
 
         {/* Input */}

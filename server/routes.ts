@@ -307,6 +307,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete("/api/conversations/:id/messages/:messageId", async (req, res) => {
+    try {
+      const messages = await storage.getMessagesForConversation(req.params.id);
+      if (!messages.some((message) => message.id === req.params.messageId)) {
+        return res.status(404).json({ error: "Message not found" });
+      }
+      await storage.deleteMessage(req.params.messageId);
+      res.status(204).send();
+    } catch (error) {
+      sendRouteError(res, "MESSAGE_DELETE_FAILED", error);
+    }
+  });
+
+  app.post("/api/conversations/:id/import", async (req, res) => {
+    try {
+      const { id: conversationId } = req.params;
+      const conversation = await storage.getConversation(conversationId);
+      if (!conversation) return res.status(404).json({ error: "Conversation not found" });
+
+      const title = typeof req.body?.title === "string" ? req.body.title.trim().slice(0, 120) : "";
+      const messages = Array.isArray(req.body?.messages) ? req.body.messages : null;
+      if (!messages) return res.status(400).json({ error: "Invalid chat export" });
+
+      await storage.deleteMessagesForConversation(conversationId);
+      if (title) await storage.updateConversationTitle(conversationId, title);
+
+      const importedMessages = [];
+      for (const message of messages) {
+        if ((message?.role !== "user" && message?.role !== "assistant") || typeof message?.content !== "string") continue;
+        const imported = await storage.createMessage(insertMessageSchema.parse({
+          conversationId,
+          role: message.role,
+          content: message.content,
+          imageUrl: typeof message.imageUrl === "string" ? message.imageUrl : null,
+          imageText: typeof message.imageText === "string" ? message.imageText : null,
+        }));
+        importedMessages.push(imported);
+      }
+
+      res.json({ messages: importedMessages });
+    } catch (error) {
+      sendRouteError(res, "CHAT_IMPORT_FAILED", error);
+    }
+  });
+
   // Clear conversation messages
   app.delete("/api/conversations/:id/messages", async (req, res) => {
     try {

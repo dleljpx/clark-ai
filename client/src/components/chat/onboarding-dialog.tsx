@@ -124,6 +124,11 @@ export default function OnboardingDialog({
     if (open && isNameStep) nameInputRef.current?.focus();
   }, [open, isNameStep]);
 
+  const closeTutorial = () => {
+    localStorage.setItem("clark-tutorial-complete", "true");
+    onOpenChange(false);
+  };
+
   const finish = () => {
     const trimmedName = name.trim();
     if (trimmedName) {
@@ -176,7 +181,7 @@ export default function OnboardingDialog({
       >
         <button
           type="button"
-          onClick={() => onOpenChange(false)}
+          onClick={closeTutorial}
           className="absolute right-3 top-3 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
           aria-label="Close tutorial"
           title="Close tutorial"

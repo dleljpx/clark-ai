@@ -17,6 +17,7 @@ interface ChatMessagesProps {
     role: "user" | "assistant",
     feedback: "liked" | "disliked" | "cleared"
   ) => void;
+  onDeleteMessage: (messageId: string) => void;
 }
 
 export default function ChatMessages({ 
@@ -25,7 +26,8 @@ export default function ChatMessages({
   isGenerating,
   isThinkingHarder,
   conversationTitle,
-  onMessageFeedback
+  onMessageFeedback,
+  onDeleteMessage
 }: ChatMessagesProps) {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -71,6 +73,7 @@ export default function ChatMessages({
                 key={message.id}
                 message={message}
                 onFeedbackChange={onMessageFeedback}
+                onDeleteMessage={onDeleteMessage}
               />
             ))}
             
