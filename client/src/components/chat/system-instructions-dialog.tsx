@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { FloppyDiskIcon, RotateLeft01Icon, Settings01Icon } from "@hugeicons/core-free-icons";
+import { Settings01Icon } from "@hugeicons/core-free-icons";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -130,7 +130,6 @@ export default function SystemInstructionsDialog({ className, conversationId }: 
               className="h-auto p-1 text-xs"
               data-testid="button-reset-default"
             >
-              <HugeiconsIcon icon={RotateLeft01Icon} className="h-3 w-3 mr-1" />
               Reset to default
             </Button>
           </div>
@@ -161,10 +160,7 @@ export default function SystemInstructionsDialog({ className, conversationId }: 
             {isSaving ? (
               <>Saving...</>
             ) : (
-              <>
-                <HugeiconsIcon icon={FloppyDiskIcon} className="h-4 w-4 mr-2" />
-                Save Instructions
-              </>
+              <>Save Instructions</>
             )}
           </Button>
         </DialogFooter>

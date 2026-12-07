@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Download01Icon, Menu01Icon, Upload01Icon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, Download01Icon, Menu01Icon, Upload01Icon } from "@hugeicons/core-free-icons";
 import { useState, useEffect, useRef } from "react";
 import { useParams } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -95,6 +95,22 @@ export default function ChatPage() {
     },
   });
 
+  const clearConversationMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/conversations/${id}/messages`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations", conversationId] });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "There was an error [CONVERSATION_CLEAR_FAILED].",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Send message mutation
   const sendMessageMutation = useMutation({
     mutationFn: async ({ conversationId, content, imageData, mode, userName }: { conversationId: string; content: string; imageData?: { base64: string; mimeType: string }; mode: ChatMode; userName: string }) => {
@@ -159,7 +175,7 @@ export default function ChatPage() {
   const handleImportChat = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file || !conversationId) return;
+    if (!file) return;
 
     try {
       const imported = JSON.parse(await file.text()) as {
@@ -168,13 +184,19 @@ export default function ChatPage() {
       };
       if (!Array.isArray(imported.messages)) throw new Error("Invalid chat export");
 
-      await apiRequest("POST", `/api/conversations/${conversationId}/import`, {
+      const createResponse = await apiRequest("POST", "/api/conversations", {
+        title: typeof imported.title === "string" ? imported.title : "Imported Conversation",
+      });
+      const newConversation = await createResponse.json() as Conversation;
+
+      await apiRequest("POST", `/api/conversations/${newConversation.id}/import`, {
         title: typeof imported.title === "string" ? imported.title : undefined,
         messages: imported.messages,
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/conversations", conversationId] });
       queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
-      toast({ title: "Chat imported", description: "The saved messages were added to this chat." });
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations", newConversation.id] });
+      toast({ title: "Chat imported", description: "A new chat was created from the saved messages." });
+      window.location.href = `/chat/${newConversation.id}`;
     } catch (error) {
       console.error("[CHAT_IMPORT_FAILED]", error);
       toast({
@@ -238,13 +260,9 @@ export default function ChatPage() {
     localStorage.setItem("clark-interface-mode", mode);
   };
 
-  const handleShareChat = () => {
+  const handleClearChat = () => {
     if (conversationId) {
-      navigator.clipboard.writeText(window.location.href);
-      toast({
-        title: "Link copied",
-        description: "Chat link copied to clipboard",
-      });
+      clearConversationMutation.mutate(conversationId);
     }
   };
 
@@ -361,7 +379,6 @@ export default function ChatPage() {
           </div>
           
           <div className="flex items-center space-x-2">
-            <SystemInstructionsDialog conversationId={conversationId} />
             <div className="flex items-center space-x-2" data-tour="chat-actions">
               <input
                 ref={importFileRef}
@@ -375,19 +392,8 @@ export default function ChatPage() {
                 variant="ghost"
                 size="sm"
                 onClick={() => importFileRef.current?.click()}
-                disabled={!conversationId}
                 title="Import Chat"
                 data-testid="button-import-chat"
-              >
-                <HugeiconsIcon icon={Upload01Icon} className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleShareChat}
-                disabled={!conversationId}
-                title="Share Chat"
-                data-testid="button-share-chat"
               >
                 <HugeiconsIcon icon={Upload01Icon} className="h-4 w-4" />
               </Button>
@@ -401,7 +407,18 @@ export default function ChatPage() {
               >
                 <HugeiconsIcon icon={Download01Icon} className="h-4 w-4" />
               </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleClearChat}
+                disabled={!conversationId || messages.length === 0 || clearConversationMutation.isPending}
+                title="Delete All Messages"
+                data-testid="button-clear-chat"
+              >
+                <HugeiconsIcon icon={Delete02Icon} className="h-4 w-4" />
+              </Button>
             </div>
+            <SystemInstructionsDialog conversationId={conversationId} />
           </div>
         </div>}
 
